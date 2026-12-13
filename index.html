@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<!--
+  UNCLE ED BINGO (no-account version)
+  ------------------------------------------------------------
+  Players need only the link, a name and a 4-digit PIN.
+  It runs on a free Firebase Realtime Database you set up once:
+
+  1. console.firebase.google.com > Add project (Analytics can be off).
+  2. Build > Authentication > Get started > Sign-in method > Anonymous > Enable.
+  3. Build > Realtime Database > Create database (Singapore is closest),
+     start in locked mode, then open the Rules tab, paste the contents of
+     database.rules.json and press Publish.
+  4. Project settings (gear icon) > Your apps > Web (</>) > Register app.
+     Copy the firebaseConfig values into CONFIG below.
+     Make sure databaseURL is filled in.
+  5. Host this file anywhere with https (GitHub Pages, Netlify, Firebase Hosting).
+  6. Open the page, tap "Game master" at the bottom, choose a host PIN,
+     then share the link.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Uncle Ed Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#140c0e);--ink:light-dark(#1a1214,#f7eeec);--soft:light-dark(#6a5b5e,#c4b3b6);--red:light-dark(#d7262f,#a8151f);--deep:light-dark(#9c121b,#6e0c13);--blue:#2446ff;--sun:#ffd23f;--tile:light-dark(#fff,#261a1d);--panel:light-dark(#fff3f0,#1f1416);--rule:light-dark(#f0d6d2,#3a2629)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:'Bowlby One','Arial Black',sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(22px,5vw,28px)}h3{font-size:17px;margin:22px 0 8px}
+p{margin:6px 0}.note{color:var(--soft);font-size:14px}.err{color:var(--red);font-weight:700;font-size:15px;min-height:1px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.big{min-height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--blue);color:#fff;font-weight:800;font-size:16px}
+.big:disabled{opacity:.4;cursor:not-allowed}
+.ghost{min-height:44px;padding:0 18px;border:2px solid currentColor;border-radius:999px;background:none;color:var(--ink);font-weight:700}
+.link{border:0;background:none;color:inherit;text-decoration:underline;padding:6px 0;min-height:36px;font-size:14px}
+.warn{background:var(--deep)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;overflow:hidden}
+.hero-in{max-width:1240px;margin:auto;padding:22px 16px 24px;display:flex;align-items:center;gap:clamp(12px,3vw,32px)}
+.ed{width:clamp(118px,28vw,210px);flex:none}
+.hero h1{font-size:clamp(34px,8vw,56px)}
+.hero p{font-size:17px;max-width:46ch;margin-top:8px}
+.pill{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:999px;background:var(--sun);color:#1a1214;font-weight:800;font-size:14px}
+.pill.off{background:#fff;color:var(--deep)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.ball{animation:bob 3.2s ease-in-out infinite}.ball.b2{animation-delay:-1.1s}.ball.b3{animation-delay:-2.2s}
+</style>
+<header class="hero">
+  <div class="hero-in">
+    <svg class="ed" viewBox="0 0 220 190" role="img" aria-label="Cartoon of Uncle Ed in a flat cap with a big moustache, surrounded by bingo balls">
+      <g class="ball"><circle cx="30" cy="42" r="22" fill="#ffd23f"/><circle cx="30" cy="42" r="12.5" fill="#fff"/><text x="30" y="47" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="800" font-size="13" fill="#1a1214">B7</text></g>
+      <g class="ball b2"><circle cx="192" cy="34" r="19" fill="#2446ff"/><circle cx="192" cy="34" r="11" fill="#fff"/><text x="192" y="39" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="800" font-size="12" fill="#1a1214">G52</text></g>
+      <g class="ball b3"><circle cx="196" cy="128" r="16" fill="#fff"/><circle cx="196" cy="128" r="9" fill="#ffd23f"/><text x="196" y="132" text-anchor="middle" font-family="DM Sans,sans-serif" font-weight="800" font-size="10" fill="#1a1214">O71</text></g>
+      <path d="M44 190 Q50 140 110 132 Q170 140 176 190Z" fill="#2446ff"/>
+      <path d="M92 134 L110 156 L128 134 Q110 128 92 134Z" fill="#fff"/>
+      <path d="M104 146 L110 156 L116 146 L112 178 L108 178Z" fill="#ffd23f"/>
+      <rect x="98" y="116" width="24" height="22" rx="8" fill="#e9a57c"/>
+      <circle cx="62" cy="88" r="11" fill="#e9a57c"/><circle cx="158" cy="88" r="11" fill="#e9a57c"/>
+      <ellipse cx="110" cy="86" rx="46" ry="50" fill="#f4b88f"/>
+      <path d="M64 92 Q62 70 70 62 L72 92Z M156 92 Q158 70 150 62 L148 92Z" fill="#cfc6c0"/>
+      <path d="M62 66 Q64 26 110 26 Q156 26 158 66 Q110 56 62 66Z" fill="#4a3427"/>
+      <path d="M100 62 Q150 50 176 66 Q150 74 104 70Z" fill="#33231a"/>
+      <circle cx="112" cy="32" r="5" fill="#33231a"/>
+      <circle cx="80" cy="104" r="9" fill="#f08f86" opacity=".55"/><circle cx="140" cy="104" r="9" fill="#f08f86" opacity=".55"/>
+      <g fill="none" stroke="#1a1214" stroke-width="3.5"><circle cx="92" cy="86" r="12"/><circle cx="128" cy="86" r="12"/><path d="M104 86 Q110 81 116 86"/></g>
+      <circle cx="93" cy="87" r="3.4" fill="#1a1214"/><circle cx="127" cy="87" r="3.4" fill="#1a1214"/>
+      <path d="M84 70 Q92 66 100 70 M120 70 Q128 66 136 70" stroke="#cfc6c0" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="110" cy="102" rx="8" ry="7" fill="#e9967a"/>
+      <path d="M80 116 Q94 104 110 112 Q126 104 140 116 Q130 126 110 119 Q90 126 80 116Z" fill="#cfc6c0"/>
+      <path d="M98 126 Q110 134 122 126" stroke="#8a3a2e" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1>Uncle Ed Bingo</h1>
+      <p id="status">Bet on what Uncle Ed will do today. Three in a row wins.</p>
+      <span class="pill" id="phase">Connecting…</span>
+    </div>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:20px 16px 48px;display:grid;gap:28px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}#gate,#cardSec{grid-column:1}#boardSec,#revealSec,#gmSec{grid-column:2}#gate{grid-row:1}#cardSec{grid-row:2/span 3}}
+.panel{background:var(--panel);border-radius:20px;padding:20px}
+.panel label{display:block;font-weight:700;margin:14px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.inp{flex:1 1 160px;min-height:48px;padding:0 14px;border:2px solid var(--ink);border-radius:14px;background:var(--tile);color:var(--ink);font:16px 'DM Sans',sans-serif;width:100%}
+.inp.pin{flex:0 1 140px;letter-spacing:.3em;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px;background:var(--red);border-radius:20px;margin:14px 0}
+.cell{aspect-ratio:1;border:0;border-radius:12px;background:var(--tile);color:var(--ink);font:600 15px/1.25 'DM Sans',sans-serif;display:grid;place-items:center;text-align:center;padding:8px;position:relative;overflow:hidden;overflow-wrap:anywhere;width:100%}
+textarea.cell{display:block;resize:none;font-size:16px;text-align:left}
+textarea.cell::placeholder{color:var(--soft);font-family:'Bowlby One',sans-serif;font-size:22px}
+.cell span{position:relative;z-index:1}
+button.cell{transition:transform .12s}button.cell:active{transform:scale(.95)}
+.cell.on{background:var(--blue);color:#fff}
+.cell.on::after{content:'';position:absolute;inset:9%;border-radius:50%;border:3px solid #ffffff55}
+.cell.win{background:var(--sun);color:#1a1214}.cell.win::after{border-color:#1a121433}
+.ideas{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.ideas button{min-height:40px;padding:6px 14px;border:2px dashed var(--soft);border-radius:999px;background:none;color:var(--ink);font-size:14px}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.banner{background:var(--sun);color:#1a1214;border-radius:16px;padding:14px 16px;font-weight:800;margin:12px 0;animation:pop .5s}
+@keyframes pop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.04)}}
+</style>
+<main>
+  <section id="gate" aria-live="polite"><p class="note">Loading the game…</p></section>
+  <section id="cardSec"></section>
+
+<style>
+.lb{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.lb li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--panel)}
+.lb .n{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--sun);color:#1a1214;font-family:'Bowlby One',sans-serif;font-size:16px}
+.lb li:first-child{background:var(--red);color:#fff}
+.lb .who{font-weight:800;margin-inline-end:auto}.lb time{font-size:14px;opacity:.8}
+.pl{list-style:none;margin:0;padding:0}
+.pl li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.pl .st{color:var(--soft);font-size:14px;text-align:end}
+.pl .st.go{color:var(--blue);font-weight:700}
+.you{font-size:13px;font-weight:700;color:var(--soft);margin-inline-start:4px}
+</style>
+  <section id="boardSec"></section>
+
+<style>
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:12px}
+.mini{background:var(--panel);border-radius:16px;padding:10px}
+.mini b{display:block;margin:0 0 6px}
+.mini .grid{gap:4px;padding:5px;margin:0;border-radius:12px}
+.mini .cell{font-size:13px;line-height:1.15;padding:4px;border-radius:7px;aspect-ratio:auto;min-height:64px}
+</style>
+  <section id="revealSec"></section>
+
+<style>
+#gmSec{background:var(--ink);color:var(--bg);border-radius:20px;padding:20px}
+#gmSec .ghost{color:var(--bg)}
+#gmSec .inp{border-color:var(--bg)}
+#gmSec .note{color:inherit;opacity:.75}
+#gmSec .pl li{border-color:color-mix(in srgb,var(--bg) 20%,transparent)}
+#gmSec .pl .st{color:inherit;opacity:.75}
+#gmSec .err{color:var(--sun)}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;margin:12px 0;font-weight:600}
+.tog input{width:22px;height:22px;accent-color:var(--sun)}
+.kick{min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:999px;background:none;color:inherit;font-size:13px}
+</style>
+  <section id="gmSec"></section>
+</main>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(92vw,440px);padding:14px 18px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 10px 30px #0005;z-index:9}
+</style>
+<div id="toast" role="status" hidden></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+/* ===== Paste your Firebase web config here ===== */
+const CONFIG = {
+  apiKey: "AIzaSyCMRqe8In-IGhV4wgk9iW99aGwG5fkWLC4",
+  authDomain: "ed-bingo.firebaseapp.com",
+  databaseURL: "https://ed-bingo-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ed-bingo",
+  storageBucket: "ed-bingo.firebasestorage.app",
+  messagingSenderId: "74289833057",
+  appId: "1:74289833057:web:65c81a4fb49da6f1feb620"
+};
+/* =============================================== */
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const IDEAS=["Falls asleep in a chair","Tells the same story twice","Asks for the wifi password","Talks about the weather","Goes back for seconds","Says 'back in my day'","Brings up his car","Laughs at his own joke","Loses his glasses","Shows a photo on his phone","Calls someone the wrong name","Hums an old song","Last to leave","Arrives late","Makes a dad joke","Complains about traffic","Takes a phone call on speaker","Offers unsolicited advice","Checks the footy score","Spills something","Asks 'what's this one?' about food","Gives someone a nickname"];
+const ORDER=IDEAS.map(t=>[Math.random(),t]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const PHASE={building:"Building cards",playing:"Game on",ended:"Game over"};
+const STORE='uncle-ed-bingo:me';
+
+let rdb=null,authUid=null,isGM=false,game=null,gameLoaded=false,playersLoaded=false,me=null,online=true,gmOpen=false;
+let players={},winners={},reveals={};
+let card=null,cardLoaded=false,cardKey=null,cardRef=null,dirty=false,typeT=null,armed='',armT=null;
+const won={},joining={},lastSaved={};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true},5000)}
+function fail(e){const m=String((e&&(e.code||e.message))||e||'');toast(/permission/i.test(m)?"That wasn't allowed by the database rules. Check the rules were published.":"Something didn't save. It will retry when you're back online.")}
+function save(path,obj){const j=JSON.stringify(obj);if(lastSaved[path]===j)return;lastSaved[path]=j;rdb.ref(path).set(obj).catch(e=>{lastSaved[path]=null;fail(e)})}
+function del(path){lastSaved[path]=null;rdb.ref(path).remove().catch(fail)}
+function sha256hex(str){const bytes=[...new TextEncoder().encode(str)],K=[],H=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4294967296|0;
+  while(c<64){let p=1;for(let i=2;i*i<=n;i++)if(n%i===0){p=0;break}if(p){if(c<8)H[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+  const bits=bytes.length*8,m=[...bytes,128];while(m.length%64!==56)m.push(0);for(let i=7;i>=0;i--)m.push(i>=4?0:(bits>>>(i*8))&255);
+  const w=[];let h=H.slice();
+  for(let j=0;j<m.length;j+=64){
+    for(let i=0;i<64;i++){if(i<16)w[i]=(m[j+i*4]<<24)|(m[j+i*4+1]<<16)|(m[j+i*4+2]<<8)|m[j+i*4+3];else{const a=w[i-15],b=w[i-2];w[i]=(((a>>>7|a<<25)^(a>>>18|a<<14)^(a>>>3))+w[i-16]+((b>>>17|b<<15)^(b>>>19|b<<13)^(b>>>10))+w[i-7])|0}}
+    let[a,b,cc,d,e,f,g,k]=h;
+    for(let i=0;i<64;i++){const t1=(k+((e>>>6|e<<26)^(e>>>11|e<<21)^(e>>>25|e<<7))+((e&f)^(~e&g))+K[i]+w[i])|0,t2=(((a>>>2|a<<30)^(a>>>13|a<<19)^(a>>>22|a<<10))+((a&b)^(a&cc)^(b&cc)))|0;k=g;g=f;f=e;e=(d+t1)|0;d=cc;cc=b;b=a;a=(t1+t2)|0}
+    h=[a,b,cc,d,e,f,g,k].map((x,i)=>(x+h[i])|0)}
+  return h.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+async function sha(s){try{if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,40)}}catch(e){}return sha256hex(s).slice(0,40)}
+function blank(){return{cells:Array(9).fill(''),marks:Array(9).fill(false),locked:false}}
+function norm(v){const c=v.cells||{},m=v.marks||{};return{cells:Array.from({length:9},(_,i)=>c[i]||''),marks:Array.from({length:9},(_,i)=>!!m[i]),locked:!!v.locked}}
+function keyed(v){const o={};for(const[k,x]of Object.entries(v||{}))if(x&&typeof x==='object')o[k]={...x,pid:k};return o}
+function doneLines(c){return c?LINES.filter(l=>l.every(i=>c.marks[i])):[]}
+function myP(){const p=me&&players[me.pid];return game&&p&&p.round===game.round?p:null}
+function myWin(){const w=me&&winners[me.pid];return game&&w&&w.round===game.round?w:null}
+function rWinners(){return Object.values(winners).filter(w=>game&&w.round===game.round).sort((a,b)=>a.at-b.at)}
+function rPlayers(){return Object.values(players).filter(p=>game&&p.round===game.round).sort((a,b)=>(a.joinedAt||0)-(b.joinedAt||0))}
+function rank(id){return rWinners().findIndex(w=>w.pid===id)+1}
+function hhmm(t){return typeof t==='number'?new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}
+function isMe(id){return me&&me.pid===id}
+function cardPath(){return 'cards/'+me.ck+'/r'+game.round}
+
+function syncMe(){const p=myP();if(!p||!card)return;const{pid,...rest}=p;save('players/'+me.pid,{...rest,ready:!!card.locked,marked:card.marks.filter(Boolean).length})}
+function saveCard(){if(!card||!game||!me)return;dirty=false;clearTimeout(typeT);save(cardPath(),{cells:[...card.cells],marks:[...card.marks],locked:!!card.locked});syncMe()}
+
+function watchCard(){
+  const k=me&&game?me.ck+'|'+game.round:null;
+  if(k===cardKey)return;cardKey=k;
+  if(cardRef)cardRef.off();cardRef=null;card=null;cardLoaded=false;dirty=false;
+  if(!k)return;
+  const path=cardPath();cardRef=rdb.ref(path);
+  cardRef.on('value',s=>{cardLoaded=true;if(dirty)return;const v=s.val();if(v){card=norm(v);lastSaved[path]=JSON.stringify(card);syncMe()}render()},fail);
+}
+function autoJoin(){
+  if(!me||!game||!playersLoaded||myP()||joining[game.round])return;
+  if(!(game.phase==='building'||(game.phase==='playing'&&game.late!==false)))return;
+  joining[game.round]=1;
+  const p={name:me.name,round:game.round,ready:false,marked:0,joinedAt:Date.now()};
+  players={...players,[me.pid]:{...p,pid:me.pid}};save('players/'+me.pid,p);
+}
+
+/* ---------- views ---------- */
+function mode(){if(!myP()||!cardLoaded)return null;if(!card)card=blank();if(game.phase==='ended')return 'ended';if(!card.locked)return 'build';return game.phase==='playing'?'play':'wait'}
+
+function renderHero(){
+  const ph=$('#phase');ph.classList.toggle('off',!online);
+  if(!online){ph.textContent="Offline: your taps will sync when you're back";}
+  else if(!game)ph.textContent=gameLoaded?'Not open yet':'Connecting…';
+  else ph.textContent='Round '+game.round+' · '+(PHASE[game.phase]||'');
+  if(game)$('#status').textContent={building:"Fill your card with bets on what Uncle Ed will do today. Only you can see it.",playing:"Game on. Tap a square when Uncle Ed does it. Three in a row wins.",ended:"Game over. Show off your card to everyone."}[game.phase]||'';
+}
+
+function put(el,h){if(el._h!==h){el._h=h;el.innerHTML=h}}
+function setGate(k,html){put($('#gate'),html)}
+function renderGate(){
+  if(!gameLoaded||!playersLoaded)return;
+  if(!game){setGate('wait','<div class="panel"><h2>Hang tight</h2><p>The game master hasn\'t set up the game yet. This page will update by itself.</p></div>');return}
+  if(!me){
+    setGate('login',`<form class="panel" id="loginF"><h2>Join the game</h2><p>Pick a name and a 4-digit PIN. If your phone dies or you switch phones, enter the same name and PIN to get your card back.</p><label for="nm">Your name</label><input class="inp" id="nm" maxlength="24" autocomplete="nickname" placeholder="e.g. Cousin Mel"><label for="pin">4-digit PIN</label><div class="row"><input class="inp pin" id="pin" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000"><button class="big">Let's play</button></div><p class="err" id="loginErr"></p></form>`);
+    return;
+  }
+  if(myP()){setGate('in',' ');return}
+  const late=game.phase==='playing';
+  if(joining[game.round]){setGate('gone',`<div class="panel"><h2>You're out of this round</h2><p>The game master removed <b>${esc(me.name)}</b> from this round. You'll be back in when a new game starts.</p><button class="link" data-act="logout">Not ${esc(me.name)}? Switch player</button></div>`);return}
+  if(late&&game.late===false){setGate('closed',`<div class="panel"><h2>Game's underway</h2><p>Hi ${esc(me.name)}. This round already started. Ask the game master to let late players in, and this page will open up.</p></div>`);return}
+  if(game.phase==='ended'){setGate('over',`<div class="panel"><h2>This round is over</h2><p>Hi ${esc(me.name)}. Check the leaderboard below. You'll join automatically when the game master starts a new game.</p></div>`);return}
+  setGate('joining','<p class="note">Joining…</p>');
+}
+
+function cellsHTML(m,c){
+  const win=new Set(doneLines(c).flat());
+  return c.cells.map((t,i)=>{
+    if(m==='build')return `<textarea class="cell" data-i="${i}" maxlength="60" placeholder="${i+1}" aria-label="Square ${i+1}">${esc(t)}</textarea>`;
+    const cls='cell'+(c.marks[i]?' on':'')+(win.has(i)?' win':'');
+    return m==='play'?`<button class="${cls}" data-act="mark" data-i="${i}" aria-pressed="${!!c.marks[i]}"><span>${esc(t)}</span></button>`:`<div class="${cls}"><span>${esc(t)}</span></div>`;
+  }).join('');
+}
+function renderCard(){
+  const s=$('#cardSec'),m=game&&me?mode():null;
+  if(!m){s.dataset.k='';s._h='';s.innerHTML=myP()&&!cardLoaded?'<p class="note">Loading your card…</p>':'';return}
+  const k=game.round+'|'+m;
+  if(m==='build'&&s.dataset.k===k){
+    for(const t of s.querySelectorAll('textarea.cell')){const v=card.cells[+t.dataset.i];if(t!==document.activeElement&&t.value!==v)t.value=v}
+    buildBits();return;
+  }
+  s.dataset.k=k;
+  const w=myWin(),r=rank(me.pid);
+  const head={build:['Your card','Write 9 things you bet Uncle Ed will do today. Nobody else can see your card.'],wait:['Locked in','Waiting for the game master to start the game.'],play:['Tick it off','Tap a square when Uncle Ed does it. Tap again to undo.'],ended:['Your final card','']}[m];
+  let h=`<h2>${head[0]}</h2><p class="note">Playing as <b>${esc(me.name)}</b>. ${head[1]}</p>`;
+  if(w)h+=`<div class="banner">BINGO! You're #${r} on the leaderboard${r===1?'. First to three in a row!':'.'}</div>`;
+  if(m==='build'&&game.phase==='playing')h+='<div class="banner">The game has started. Finish and lock in your card to start ticking.</div>';
+  h+=`<div class="grid">${cellsHTML(m,card)}</div>`;
+  if(m==='build')h+='<p class="note">Stuck? Tap an idea to drop it into your next empty square.</p><div class="ideas" id="ideas"></div><div class="bar"><button class="big" id="lock" data-act="lock">Lock in my card</button><span class="note" id="filled"></span></div>';
+  if(m==='wait')h+='<div class="bar"><button class="ghost" data-act="unlock">Edit my card</button></div>';
+  if(m==='play'&&!w)h+=`<p class="note">${card.marks.filter(Boolean).length} of 9 ticked.</p>`;
+  h+=`<button class="link" data-act="logout">Not ${esc(me.name)}? Switch player</button>`;
+  if(s._h!==h||m==='build'){s._h=h;s.innerHTML=h}
+  if(m==='build')buildBits();
+}
+function buildBits(){
+  const n=card.cells.filter(c=>c.trim()).length,l=$('#lock'),f=$('#filled'),box=$('#ideas');
+  if(l)l.disabled=n<9;if(f)f.textContent=n<9?n+' of 9 filled':'All set!';
+  if(box){const used=new Set(card.cells.map(c=>c.trim().toLowerCase()));put(box,n>=9?'':ORDER.filter(t=>!used.has(t.toLowerCase())).slice(0,6).map(t=>`<button data-act="idea" data-t="${esc(t)}">${esc(t)}</button>`).join(''))}
+}
+
+function status(p){
+  if(game.phase!=='building'&&rank(p.pid))return['Bingo! #'+rank(p.pid),true];
+  if(!p.ready)return['Building card',false];
+  if(game.phase==='building')return['Locked in',true];
+  return[(p.marked||0)+' of 9 ticked',false];
+}
+function renderBoard(){
+  const s=$('#boardSec');if(!game){put(s,'');return}
+  const ws=rWinners(),ps=rPlayers();
+  let h=`<h2>${game.phase==='ended'?'Final leaderboard':'Leaderboard'}</h2>`;
+  h+=ws.length?`<ol class="lb">${ws.map((w,i)=>`<li><span class="n">${i+1}</span><span class="who">${esc(w.name)}${isMe(w.pid)?'<span class="you">you</span>':''}</span><time>${hhmm(w.at)}</time></li>`).join('')}</ol>`:`<p class="note">${game.phase==='building'?'Nobody can win until the game starts.':'No bingos yet. The first three in a row takes the top spot.'}</p>`;
+  h+=`<h3>Players (${ps.length})</h3>`;
+  h+=ps.length?`<ul class="pl">${ps.map(p=>{const[t,go]=status(p);return`<li><span>${esc(p.name)}${isMe(p.pid)?'<span class="you">you</span>':''}</span><span class="st${go?' go':''}">${esc(t)}</span></li>`}).join('')}</ul>`:'<p class="note">Nobody has joined yet.</p>';
+  put(s,h);
+}
+
+function renderReveals(){
+  const s=$('#revealSec');if(!game||game.phase!=='ended'){put(s,'');return}
+  const rs=Object.values(reveals).filter(r=>r.round===game.round).map(r=>({...r,...norm(r)})).sort((a,b)=>(rank(a.pid)||99)-(rank(b.pid)||99));
+  const mine=me&&reveals[me.pid]&&reveals[me.pid].round===game.round;
+  let h='<h2>Shared cards</h2><p class="note">Cards stay private until their owner shares them.</p>';
+  if(myP()&&card&&card.cells.some(c=>c.trim()))h+=`<p style="margin:12px 0"><button class="${mine?'ghost':'big'}" data-act="${mine?'hide':'reveal'}">${mine?'Hide my card again':'Show my card to everyone'}</button></p>`;
+  h+=rs.length?`<div class="gal">${rs.map(r=>`<div class="mini"><b>${esc(r.name)}${rank(r.pid)?' · #'+rank(r.pid):''}</b><div class="grid">${cellsHTML('ended',r)}</div></div>`).join('')}</div>`:'<p class="note">No cards shared yet.</p>';
+  put(s,h);
+}
+
+function setGM(k,html){put($('#gmSec'),html)}
+function renderGM(){
+  if(!gameLoaded){setGM('none','');return}
+  if(!isGM){
+    if(!gmOpen){setGM('closed','<button class="link" data-act="gmopen">I\'m the game master</button>');return}
+    const fresh=!game;
+    setGM('form'+fresh,`<form id="hostF"><h2>Game master</h2><p>${fresh?'Set up the game by choosing a host PIN (4 to 8 digits). You\'ll use it to unlock these controls on any phone.':'Enter your host PIN to unlock the controls.'}</p><label for="hpin" style="display:block;font-weight:700;margin:14px 0 6px">Host PIN</label><div class="row"><input class="inp pin" id="hpin" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"><button class="big">${fresh?'Set up game':'Unlock'}</button></div><p class="err" id="hostErr"></p><button type="button" class="link" data-act="gmclose">Cancel</button></form>`);
+    return;
+  }
+  if(!game){setGM('nogame','<h2>Game master</h2><p>Setting up…</p>');return}
+  const ps=rPlayers(),ready=ps.filter(p=>p.ready).length;
+  let h=`<h2>Game master</h2><p>Round ${game.round} · <b>${PHASE[game.phase]}</b></p>`;
+  h+='<p style="margin:12px 0"><button class="ghost" data-act="share">Share the game link</button></p>';
+  if(game.phase==='building')h+=`<p class="note">${ready} of ${ps.length} players locked in. Anyone still building can finish after you start.</p><p style="margin-top:12px"><button class="big" data-act="start">Start the game</button></p>`;
+  if(game.phase==='playing')h+=`<p style="margin-top:12px"><button class="big warn" data-act="end">${armed==='end'?'Tap again to end the game':'End the game'}</button></p>`;
+  if(game.phase!=='ended')h+=`<label class="tog"><input type="checkbox" id="late" ${game.late!==false?'checked':''}> Let new players join after the game starts</label>`;
+  h+=`<p style="margin-top:12px"><button class="ghost" data-act="newgame">${armed==='new'?'Tap again: clear cards and start fresh':'Start a new game'}</button></p>`;
+  h+=`<h3>Manage players</h3>`+(ps.length?`<ul class="pl">${ps.map(p=>`<li><span>${esc(p.name)}${isMe(p.pid)?'<span class="you">you</span>':''}</span>${isMe(p.pid)?'':`<button class="kick" data-act="kick" data-id="${esc(p.pid)}">${armed==='k'+p.pid?'Tap to confirm':'Remove'}</button>`}</li>`).join('')}</ul>`:'<p class="note">Nobody yet. Share the link to invite people.</p>');
+  h+='<button class="link" data-act="gmlogout">Lock the game master controls on this phone</button>';
+  setGM(null,h);
+}
+
+function render(){if(!rdb)return;autoJoin();watchCard();renderHero();renderGate();renderCard();renderBoard();renderReveals();renderGM()}
+
+/* ---------- actions ---------- */
+function arm(key){if(armed===key){armed='';clearTimeout(armT);return true}armed=key;clearTimeout(armT);armT=setTimeout(()=>{armed='';render()},3500);render();return false}
+function setGame(g){game={...g};save('game',game);render()}
+function checkWin(){
+  if(game.phase!=='playing'||!doneLines(card).length||myWin()||won[game.round])return;
+  won[game.round]=1;
+  winners={...winners,[me.pid]:{pid:me.pid,name:me.name,round:game.round,at:Date.now()}};
+  save('winners/'+me.pid,{name:me.name,round:game.round,at:firebase.database.ServerValue.TIMESTAMP});
+}
+const act={
+  start(){setGame({...game,phase:'playing',at:Date.now()})},
+  end(){if(arm('end'))setGame({...game,phase:'ended',at:Date.now()})},
+  newgame(){if(arm('new'))setGame({round:game.round+1,phase:'building',late:game.late!==false,at:Date.now()})},
+  kick(b){const id=b.dataset.id;if(!arm('k'+id))return;del('players/'+id);del('winners/'+id);del('reveals/'+id);const p={...players};delete p[id];players=p;render()},
+  idea(b){const i=card.cells.findIndex(c=>!c.trim());if(i<0)return;card.cells[i]=b.dataset.t;const t=$(`textarea[data-i="${i}"]`);if(t)t.value=card.cells[i];saveCard();buildBits()},
+  lock(){if(card.cells.some(c=>!c.trim()))return;card.cells=card.cells.map(c=>c.trim());card.locked=true;saveCard();render()},
+  unlock(){if(game.phase!=='building')return;card.locked=false;saveCard();render()},
+  mark(b){if(game.phase!=='playing'||!card.locked)return;const i=+b.dataset.i;card.marks[i]=!card.marks[i];saveCard();checkWin();render()},
+  reveal(){const r={name:me.name,round:game.round,cells:[...card.cells],marks:[...card.marks]};reveals={...reveals,[me.pid]:{...r,pid:me.pid}};save('reveals/'+me.pid,r);render()},
+  hide(){const r={...reveals};delete r[me.pid];reveals=r;del('reveals/'+me.pid);render()},
+  logout(){if(dirty)saveCard();me=null;try{localStorage.removeItem(STORE)}catch(e){}render()},
+  gmopen(){gmOpen=true;render();const i=$('#hpin');if(i)i.focus()},
+  gmclose(){gmOpen=false;render()},
+  gmlogout(){rdb.ref('hostSwap/'+authUid).remove().catch(fail)},
+  share(){const url=location.href.split('#')[0];if(navigator.share)navigator.share({title:'Uncle Ed Bingo',text:'Join my Uncle Ed bingo game!',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('Link copied. Paste it to your players.'),()=>toast(url));else toast(url)}
+};
+
+async function login(){
+  const err=$('#loginErr'),n=$('#nm').value.trim().replace(/\s+/g,' ').slice(0,24),pin=$('#pin').value.trim();
+  if(!n){err.textContent='Type your name first.';$('#nm').focus();return}
+  if(!/^\d{4}$/.test(pin)){err.textContent='Your PIN needs to be exactly 4 digits.';$('#pin').focus();return}
+  const low=n.toLowerCase(),pid=await sha('p|'+low+'|'+pin);
+  if(Object.values(players).some(p=>p.pid!==pid&&String(p.name).toLowerCase()===low)){err.textContent=`Someone is already playing as ${n}. If that's you, check your PIN. If not, add an initial to your name.`;return}
+  me={name:(players[pid]&&players[pid].name)||n,pin,pid,ck:await sha('c|'+low+'|'+pin)};
+  try{localStorage.setItem(STORE,JSON.stringify({name:me.name,pin}))}catch(e){}
+  render();
+}
+async function hostAuth(){
+  const err=$('#hostErr'),pin=$('#hpin').value.trim();
+  if(!/^\d{4,8}$/.test(pin)){err.textContent='Use 4 to 8 digits.';return}
+  const hk=await sha('h|'+pin);
+  try{
+    if(!game){await rdb.ref('hostClaims/'+hk).set(true);await rdb.ref('hostSwap/'+authUid).set(hk);await rdb.ref('game').set({round:1,phase:'building',late:true,at:Date.now()})}
+    else await rdb.ref('hostSwap/'+authUid).set(hk);
+    gmOpen=false;
+  }catch(e){err.textContent=game?"That PIN didn't work.":"Couldn't set up the game. Check the database rules were published."}
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&act[b.dataset.act]&&rdb)act[b.dataset.act](b)});
+document.addEventListener('submit',e=>{e.preventDefault();if(!rdb)return;if(e.target.id==='loginF')login();if(e.target.id==='hostF')hostAuth()});
+document.addEventListener('input',e=>{if(!e.target.matches('textarea.cell')||!card)return;card.cells[+e.target.dataset.i]=e.target.value;dirty=true;clearTimeout(typeT);typeT=setTimeout(saveCard,700);buildBits()});
+document.addEventListener('focusout',e=>{if(e.target.matches('textarea.cell')&&dirty)saveCard()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)saveCard()});
+document.addEventListener('change',e=>{if(e.target.id==='late'&&isGM)setGame({...game,late:e.target.checked})});
+
+/* ---------- connect ---------- */
+function stop(title,msg){setGate('stop',`<div class="panel"><h2>${title}</h2><p>${msg}</p></div>`);$('#phase').textContent='Not connected'}
+(async()=>{
+  if(!window.firebase){stop('Couldn\'t load','The game couldn\'t load. Check your connection and refresh the page.');return}
+  if(!CONFIG.databaseURL||/PASTE/.test(CONFIG.apiKey)){stop('Almost ready','This copy of the game isn\'t connected to a database yet. Paste your Firebase config into the CONFIG block near the bottom of index.html.');return}
+  firebase.initializeApp(CONFIG);
+  rdb=firebase.database();
+  try{const s=JSON.parse(localStorage.getItem(STORE)||'null');if(s&&s.name&&s.pin){const low=s.name.toLowerCase();me={name:s.name,pin:s.pin,pid:await sha('p|'+low+'|'+s.pin),ck:await sha('c|'+low+'|'+s.pin)}}}catch(e){}
+  let started=false;
+  firebase.auth().onAuthStateChanged(u=>{
+    if(!u||started)return;started=true;authUid=u.uid;
+    rdb.ref('.info/connected').on('value',s=>{online=!!s.val();renderHero()});
+    rdb.ref('game').on('value',s=>{gameLoaded=true;game=s.val();render()},e=>{stop('Can\'t reach the game','The database refused the connection. Check the rules were published.')});
+    rdb.ref('players').on('value',s=>{playersLoaded=true;players=keyed(s.val());render()},fail);
+    rdb.ref('winners').on('value',s=>{winners=keyed(s.val());render()},fail);
+    rdb.ref('reveals').on('value',s=>{reveals=keyed(s.val());render()},fail);
+    rdb.ref('hostSwap/'+authUid).on('value',s=>{isGM=s.exists();render()},()=>{});
+  });
+  firebase.auth().signInAnonymously().catch(()=>stop('Sign-in is off','Turn on Anonymous sign-in in Firebase (Authentication > Sign-in method), then refresh.'));
+})();
+}
+</script>
+</body>
+</html>
